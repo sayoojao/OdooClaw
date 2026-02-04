@@ -1,0 +1,45 @@
+version: '3.8'
+
+services:
+  backend:
+    build:
+      context: ../backend
+      dockerfile: Dockerfile
+    container_name: odooclaw_backend
+    ports:
+      - "8000:8000"
+    environment:
+      - DATABASE_URL=postgresql+asyncpg://odooclaw:odooclaw_password@db/odooclaw_db
+    depends_on:
+      db:
+        condition: service_healthy
+      redis:
+        condition: service_started
+    volumes:
+      - ../backend:/app
+
+  db:
+    image: pgvector/pgvector:pg16
+    container_name: odooclaw_db
+    environment:
+      POSTGRES_USER: odooclaw
+      POSTGRES_PASSWORD: odooclaw_password
+      POSTGRES_DB: odooclaw_db
+    ports:
+      - "5432:5432"
+    volumes:
+      - postgres_data:/var/lib/postgresql/data
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U odooclaw"]
+      interval: 5s
+      timeout: 5s
+      retries: 5
+
+  redis:
+    image: redis:alpine
+    container_name: odooclaw_redis
+    ports:
+      - "6379:6379"
+
+volumes:
+  postgres_data:
